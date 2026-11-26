@@ -1,5 +1,6 @@
 from functions import *
 from classes import *
+from math import sqrt
 
 eng = Engine()
 atmos = Atmos()
@@ -213,6 +214,7 @@ elif p7a > p_crit:
     subs_dry.choked = True
     p8 = pt8 / p_crit
     T8 = Tt8 * (2/(k_mix + 1))
+    v8 = sqrt(k_mix * 287 * T8)
 
 subs_dry.s_8 = Stage(eng.M_cruise, pt8, Tt8, mf8)
 subs_dry.s_8_0 = Stage(eng.M_cruise, p8, T8, mf8)
