@@ -7,8 +7,6 @@ class Atmos:
     k_air = 1.4
     k_gas = 1.33
     
-    LHV = 43 # Fuel Caloric Value MJ
-    
     h = 11000 # m
     T_amb = 216 # K
     p_amb = 0.22631 * 10**5 # Pa
@@ -23,13 +21,15 @@ class Engine:
     D = 1.181 # m
     W_dry = 1696 # kg
     
+    LHV = 43000000 # Fuel Caloric Value J
+    
     BPR = 0.36
     mf_corr = 110 # kg/s
     mf_bp = (BPR * mf_corr) / (1 + BPR)
     mf_core = mf_corr - mf_bp
     
     OPR = 32 # Overall Pressure Ratio
-    TIT = 1700 # K
+    TIT = 1700 # K Turbine Inlet Temperature
     T_aft = 2200 # K afterburner temp (wet mode)
     
     P_LPC = 3.0 # Low Pressure Compressor Pressure Ratio
@@ -64,34 +64,40 @@ class Stage():
     
 class Stages:
     #Contains the data of all the stages combined
-    s_2 = Stage(1,1,1,1)
-    s_21 = Stage(1,1,1,1)
-    s_25 = Stage(1,1,1,1)
+    def __init__(self, M):
+        self.s_0 = Stage(M,1,1,1)
+        
+        self.s_2 = Stage(M,1,1,1)
+        self.s_21 = Stage(M,1,1,1)
+        self.s_25 = Stage(M,1,1,1)
+        
+        self.s_13 = Stage(M,1,1,1)
+        self.s_3 = Stage(M,1,1,1)
+        self.s_31 = Stage(M,1,1,1)
+        
+        self.s_4 = Stage(M,1,1,1)
+        self.s_41 = Stage(M,1,1,1)
+        self.s_44 = Stage(M,1,1,1)
+        self.s_45 = Stage(M,1,1,1)
+        
+        self.s_5 = Stage(M,1,1,1)
+        
+        self.s_16 = Stage(M,1,1,1)
+        self.s_6 = Stage(M,1,1,1)
+        
+        self.s_163 = Stage(M,1,1,1)
+        self.s_63 = Stage(M,1,1,1)
+        self.s_64 = Stage(M,1,1,1)
+        self.s_65 = Stage(M,1,1,1)
+        
+        self.s_7 = Stage(M,1,1,1)
+        self.s_75 = Stage(M,1,1,1)
+        
+        self.s_8 = Stage(M,1,1,1)
+        self.s_8_0 = Stage(M,1,1,1)
     
-    s_13 = Stage(1,1,1,1)
-    s_3 = Stage(1,1,1,1)
-    s_31 = Stage(1,1,1,1)
-    
-    s_4 = Stage(1,1,1,1)
-    s_41 = Stage(1,1,1,1)
-    s_44 = Stage(1,1,1,1)
-    s_45 = Stage(1,1,1,1)
-    
-    s_5 = Stage(1,1,1,1)
-    
-    s_16 = Stage(1,1,1,1)
-    s_6 = Stage(1,1,1,1)
-    
-    s_163 = Stage(1,1,1,1)
-    s_63 = Stage(1,1,1,1)
-    s_64 = Stage(1,1,1,1)
-    s_65 = Stage(1,1,1,1)
-    
-    s_7 = Stage(1,1,1,1)
-    s_75 = Stage(1,1,1,1)
-    
-    s_8 = Stage(1,1,1,1)
-    
+    choked = False
+    thrust = 0
     
     
     
