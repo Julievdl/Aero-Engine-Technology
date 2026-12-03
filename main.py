@@ -1,12 +1,14 @@
 from functions import *
 from classes import *
 from math import sqrt
+import matplotlib.pyplot as plt
+import numpy as np
 
 eng = Engine()
 atmos = Atmos()
-subs_dry = Stages(eng.M_cruise)
-subs_wet = Stages(eng.M_cruise)
-supers = Stages(eng.M_max)
+subs_dry = Stages(eng.M_cruise, atmos, eng)
+subs_wet = Stages(eng.M_cruise, atmos, eng)
+supers = Stages(eng.M_max, atmos, eng)
 
 
 ##############################################################################
@@ -27,7 +29,7 @@ pt0 = p_tot_frac(atmos.k_air, eng.M_cruise) * atmos.p_amb
 mf0 = eng.mf_corr
 print("T_tot: ", Tt0)
 print("p_tot: ", pt0)
-subs_dry.s_0 = Stage(eng.M_cruise, pt0, Tt0, mf0)
+subs_dry.s_0 = Stage(eng.M_cruise, pt0, Tt0, mf0, atmos.cp_air)
 subs_wet.s_0 = subs_dry.s_0
 
 #Stage 2 (before inlet)
@@ -36,7 +38,7 @@ Tt2 = Tt0 #temperature stays constant across inlet (no work done)
 mf2 = mf0
 print("Tt2: ", Tt2)
 print("pt2: ", pt2)
-subs_dry.s_2 = Stage(eng.M_cruise, pt2, Tt2, mf2)
+subs_dry.s_2 = Stage(eng.M_cruise, pt2, Tt2, mf2, atmos.cp_air)
 subs_wet.s_2 = subs_dry.s_2
 
 #Stage 21 after fan
@@ -45,7 +47,7 @@ Tt21 = Tt2 * T_21_comp(eng.eff_compr, pt2, pt21, atmos.k_air)
 mf21 = mf2
 print("pt21: ", pt21)
 print("Tt21: ", Tt21)
-subs_dry.s_21 = Stage(eng.M_cruise, pt21, Tt21, mf21)
+subs_dry.s_21 = Stage(eng.M_cruise, pt21, Tt21, mf21, atmos.cp_air)
 subs_wet.s_21 = subs_dry.s_21
 
 W_fan = work(mf21, atmos.cp_air, Tt21, Tt2)
@@ -56,7 +58,7 @@ Tt25 = Tt21
 mf25 = eng.mf_core
 print("pt25: ", pt25)
 print("Tt25: ", Tt25)
-subs_dry.s_25 = Stage(eng.M_cruise, pt25, Tt25, mf25)
+subs_dry.s_25 = Stage(eng.M_cruise, pt25, Tt25, mf25, atmos.cp_air)
 subs_wet.s_25 = subs_dry.s_25
 
 #Stage 13 in bypass
@@ -66,7 +68,7 @@ mf13 = eng.mf_bp
 print("pt13: ", pt13)
 print("Tt13: ", Tt13)
 print("mf13: ", mf13)
-subs_dry.s_13 = Stage(eng.M_cruise, pt13, Tt13, mf13)
+subs_dry.s_13 = Stage(eng.M_cruise, pt13, Tt13, mf13, atmos.cp_air)
 subs_wet.s_13 = subs_dry.s_13
 
 #Stage 3 after HPC
@@ -76,7 +78,7 @@ mf3 = mf25
 print("pt3: ", pt3)
 print("Tt3: ", Tt3)
 
-subs_dry.s_3 = Stage(eng.M_cruise, pt3, Tt3, mf3)
+subs_dry.s_3 = Stage(eng.M_cruise, pt3, Tt3, mf3, atmos.cp_air)
 subs_wet.s_3 = subs_dry.s_3
 
 W_HPC = work(mf3, atmos.cp_air, Tt25, Tt3)
@@ -89,7 +91,7 @@ mf31 = mf3
 print("pt31: ", pt31)
 print("Tt31: ", Tt31)
 print("mf31: ", mf31)
-subs_dry.s_31 = Stage(eng.M_cruise, pt31, Tt31, mf31)
+subs_dry.s_31 = Stage(eng.M_cruise, pt31, Tt31, mf31, atmos.cp_air)
 subs_wet.s_31 = subs_dry.s_31
 
 #Stage 4 after combustion chamber
@@ -100,14 +102,14 @@ mf4 = mf_fuel + mf31
 print("pt4: ", pt4)
 print("Tt4: ", Tt4)
 print("mf4: ", mf4)
-subs_dry.s_4 = Stage(eng.M_cruise, pt4, Tt4, mf4)
+subs_dry.s_4 = Stage(eng.M_cruise, pt4, Tt4, mf4, atmos.cp_gas)
 subs_wet.s_4 = subs_dry.s_4
 
 # Stage 41 (no leaks)
 pt41 = pt4
 Tt41 = Tt4
 mf41 = mf4
-subs_dry.s_41 = Stage(eng.M_cruise, pt41, Tt41, mf41)
+subs_dry.s_41 = Stage(eng.M_cruise, pt41, Tt41, mf41, atmos.cp_gas)
 subs_wet.s_41 = subs_dry.s_41
 
 #Stage 44 after HPT, supply energy to HPC
@@ -117,14 +119,14 @@ Tt44 = Tt41 - dt_from_work(W_req_HPT, mf41, atmos.cp_gas)
 pt44 = pt41 * p_21_turb(Tt44, Tt41, eng.eff_turb, atmos.k_gas)
 print("pt44: ", pt44)
 print("Tt44: ", Tt44)
-subs_dry.s_44 = Stage(eng.M_cruise, pt44, Tt44, mf44)
+subs_dry.s_44 = Stage(eng.M_cruise, pt44, Tt44, mf44, atmos.cp_gas)
 subs_wet.s_44 = subs_dry.s_44
 
 # Stage 45 (no leaks)
 mf45 = mf44
 Tt45 = Tt44 
 pt45 = pt44 
-subs_dry.s_45 = Stage(eng.M_cruise, pt45, Tt45, mf45)
+subs_dry.s_45 = Stage(eng.M_cruise, pt45, Tt45, mf45, atmos.cp_gas)
 subs_wet.s_45 = subs_dry.s_45
 
 #Stage 5 after LPT
@@ -134,21 +136,21 @@ Tt5 = Tt45 - dt_from_work(W_req_LPT, mf5, atmos.cp_gas)
 pt5 = pt45 * p_21_turb(Tt5, Tt45, eng.eff_turb, atmos.k_gas)
 print("pt5: ", pt5)
 print("Tt5: ", Tt5)
-subs_dry.s_5 = Stage(eng.M_cruise, pt5, Tt5, mf5)
+subs_dry.s_5 = Stage(eng.M_cruise, pt5, Tt5, mf5, atmos.cp_gas)
 subs_wet.s_5 = subs_dry.s_5
 
 # Stage 6 (no leaks)
 mf6 = mf5
 Tt6 = Tt5
 pt6 = pt5
-subs_dry.s_6 = Stage(eng.M_cruise, pt6, Tt6, mf6)
+subs_dry.s_6 = Stage(eng.M_cruise, pt6, Tt6, mf6, atmos.cp_gas)
 subs_wet.s_6 = subs_dry.s_6
 
 # Stage 16 (no leaks since stage 13)
 mf16 = mf13
 Tt16 = Tt13
 pt16 = pt13
-subs_dry.s_16 = Stage(eng.M_cruise, pt16, Tt16, mf16)
+subs_dry.s_16 = Stage(eng.M_cruise, pt16, Tt16, mf16, atmos.cp_air)
 subs_wet.s_16 = subs_dry.s_16
 
 
@@ -171,7 +173,7 @@ pt163 = pt16
 print("pt163: ", pt163)
 print("Tt163: ", Tt163)
 print("mf163: ", mf163)
-subs_dry.s_163 = Stage(eng.M_cruise, pt163, Tt163, mf163)
+subs_dry.s_163 = Stage(eng.M_cruise, pt163, Tt163, mf163, atmos.cp_air)
 
 # Stage 63 after turned off afterburner
 mf63 = mf6
@@ -180,7 +182,7 @@ Tt63 = Tt6 #adiabatic
 print("pt63: ", pt63)
 print("Tt63: ", Tt63)
 print("mf63: ", mf63)
-subs_dry.s_63 = Stage(eng.M_cruise, pt63, Tt63, mf63)
+subs_dry.s_63 = Stage(eng.M_cruise, pt63, Tt63, mf63, atmos.cp_gas)
 
 # Stage 64 assumed to be the completed mixing place
 mf64 = mf63 + mf163
@@ -194,25 +196,25 @@ print("Tt64: ", Tt64)
 print("mf64: ", mf64)
 print("cp_mix: ", cp_mix)
 print("k_mix: ", k_mix)
-subs_dry.s_64 = Stage(eng.M_cruise, pt64, Tt64, mf64)
+subs_dry.s_64 = Stage(eng.M_cruise, pt64, Tt64, mf64, cp_mix)
 
 # Stage 65 equal to 64 but fully fully complete mixing
 mf65 = mf64
 pt65 = pt64
 Tt65 = Tt64
-subs_dry.s_65 = Stage(eng.M_cruise, pt65, Tt65, mf65)
+subs_dry.s_65 = Stage(eng.M_cruise, pt65, Tt65, mf65, cp_mix)
 
 # Stage 7 equal to 65 before nozzle
 mf7 = mf65
 pt7 = pt65
 Tt7 = Tt65
-subs_dry.s_7 = Stage(eng.M_cruise, pt7, Tt7, mf7)
+subs_dry.s_7 = Stage(eng.M_cruise, pt7, Tt7, mf7, cp_mix)
 
 # Stage 75 smallest part of nozzle
 mf75 = mf7
 Tt75 = Tt7
 pt75 = pt7 #ideal isentropic nozzle
-subs_dry.s_75 = Stage(eng.M_cruise, pt75, Tt75, mf75)
+subs_dry.s_75 = Stage(eng.M_cruise, pt75, Tt75, mf75, cp_mix)
 
 # Nozzle analysis
 p_crit = p_12_crit(eng.eff_nozzle_dry, k_mix)
@@ -253,8 +255,8 @@ print("T8: ", T8)
 print("v8: ", v8)
 print("F8: ", F8)
 
-subs_dry.s_8 = Stage(eng.M_cruise, pt8, Tt8, mf8)
-subs_dry.s_8_0 = Stage(eng.M_cruise, p8, T8, mf8)
+subs_dry.s_8 = Stage(eng.M_cruise, pt8, Tt8, mf8, cp_mix)
+subs_dry.s_8_0 = Stage(eng.M_cruise, p8, T8, mf8, cp_mix)
 
 print(subs_dry)
 
@@ -278,7 +280,7 @@ pt163 = pt16
 print("pt163: ", pt163)
 print("Tt163: ", Tt163)
 print("mf163: ", mf163)
-subs_wet.s_163 = Stage(eng.M_cruise, pt163, Tt163, mf163)
+subs_wet.s_163 = Stage(eng.M_cruise, pt163, Tt163, mf163, atmos.cp_air)
 
 # Stage 63 after afterburner
 Tt63 = eng.T_aft
@@ -289,7 +291,7 @@ pt63 = pt6 * eng.P_aft_wet
 print("pt63: ", pt63)
 print("Tt63: ", Tt63)
 print("mf63: ", mf63)
-subs_wet.s_63 = Stage(eng.M_cruise, pt63, Tt63, mf63)
+subs_wet.s_63 = Stage(eng.M_cruise, pt63, Tt63, mf63, atmos.cp_gas)
 
 # Stage 64 assumed to be the completed mixing place
 mf64 = mf63 + mf163
@@ -303,25 +305,25 @@ print("Tt64: ", Tt64)
 print("mf64: ", mf64)
 print("cp_mix: ", cp_mix)
 print("k_mix: ", k_mix)
-subs_wet.s_64 = Stage(eng.M_cruise, pt64, Tt64, mf64)
+subs_wet.s_64 = Stage(eng.M_cruise, pt64, Tt64, mf64, cp_mix)
 
 # Stage 65 equal to 64 but fully fully complete mixing
 mf65 = mf64
 pt65 = pt64
 Tt65 = Tt64
-subs_wet.s_65 = Stage(eng.M_cruise, pt65, Tt65, mf65)
+subs_wet.s_65 = Stage(eng.M_cruise, pt65, Tt65, mf65, cp_mix)
 
 # Stage 7 equal to 65 before nozzle
 mf7 = mf65
 pt7 = pt65
 Tt7 = Tt65
-subs_wet.s_7 = Stage(eng.M_cruise, pt7, Tt7, mf7)
+subs_wet.s_7 = Stage(eng.M_cruise, pt7, Tt7, mf7, cp_mix)
 
 # Stage 75 smallest part of nozzle
 mf75 = mf7
 Tt75 = Tt7
 pt75 = pt7 #ideal isentropic nozzle
-subs_wet.s_75 = Stage(eng.M_cruise, pt75, Tt75, mf75)
+subs_wet.s_75 = Stage(eng.M_cruise, pt75, Tt75, mf75, cp_mix)
 
 # Nozzle analysis
 p_crit = p_12_crit(eng.eff_nozzle_wet, k_mix)
@@ -362,8 +364,8 @@ print("T8: ", T8)
 print("v8: ", v8)
 print("F8: ", F8)
 
-subs_wet.s_8 = Stage(eng.M_cruise, pt8, Tt8, mf8)
-subs_wet.s_8_0 = Stage(eng.M_cruise, p8, T8, mf8)
+subs_wet.s_8 = Stage(eng.M_cruise, pt8, Tt8, mf8, cp_mix)
+subs_wet.s_8_0 = Stage(eng.M_cruise, p8, T8, mf8, cp_mix)
 
 print(subs_wet)
 
@@ -389,7 +391,7 @@ pt0 = p_tot_frac(atmos.k_air, eng.M_max) * atmos.p_amb
 mf0 = eng.mf_corr
 print("T_tot: ", Tt0)
 print("p_tot: ", pt0)
-supers.s_0 = Stage(eng.M_max, pt0, Tt0, mf0)
+supers.s_0 = Stage(eng.M_max, pt0, Tt0, mf0, atmos.cp_air)
 
 #Stage 2 (before inlet)
 pt2 = pt0 * eng.P_inlet_supers
@@ -397,7 +399,7 @@ Tt2 = Tt0 #temperature stays constant across inlet (no work done)
 mf2 = mf0
 print("Tt2: ", Tt2)
 print("pt2: ", pt2)
-supers.s_2 = Stage(eng.M_max, pt2, Tt2, mf2)
+supers.s_2 = Stage(eng.M_max, pt2, Tt2, mf2, atmos.cp_air)
 
 #Stage 21 after fan
 pt21 = pt2 * eng.P_LPC
@@ -405,7 +407,7 @@ Tt21 = Tt2 * T_21_comp(eng.eff_compr, pt2, pt21, atmos.k_air)
 mf21 = mf2
 print("pt21: ", pt21)
 print("Tt21: ", Tt21)
-supers.s_21 = Stage(eng.M_max, pt21, Tt21, mf21)
+supers.s_21 = Stage(eng.M_max, pt21, Tt21, mf21, atmos.cp_air)
 
 W_fan = work(mf21, atmos.cp_air, Tt21, Tt2)
 
@@ -415,7 +417,7 @@ Tt25 = Tt21
 mf25 = eng.mf_core
 print("pt25: ", pt25)
 print("Tt25: ", Tt25)
-supers.s_25 = Stage(eng.M_max, pt25, Tt25, mf25)
+supers.s_25 = Stage(eng.M_max, pt25, Tt25, mf25, atmos.cp_air)
 
 #Stage 13 in bypass
 pt13 = pt21
@@ -424,7 +426,7 @@ mf13 = eng.mf_bp
 print("pt13: ", pt13)
 print("Tt13: ", Tt13)
 print("mf13: ", mf13)
-supers.s_13 = Stage(eng.M_max, pt13, Tt13, mf13)
+supers.s_13 = Stage(eng.M_max, pt13, Tt13, mf13, atmos.cp_air)
 
 #Stage 3 after HPC
 pt3 = pt2 * eng.OPR
@@ -433,7 +435,7 @@ mf3 = mf25
 print("pt3: ", pt3)
 print("Tt3: ", Tt3)
 
-supers.s_3 = Stage(eng.M_max, pt3, Tt3, mf3)
+supers.s_3 = Stage(eng.M_max, pt3, Tt3, mf3, atmos.cp_air)
 
 W_HPC = work(mf3, atmos.cp_air, Tt25, Tt3)
 print("W HPC: ", W_HPC)
@@ -445,7 +447,7 @@ mf31 = mf3
 print("pt31: ", pt31)
 print("Tt31: ", Tt31)
 print("mf31: ", mf31)
-supers.s_31 = Stage(eng.M_max, pt31, Tt31, mf31)
+supers.s_31 = Stage(eng.M_max, pt31, Tt31, mf31, atmos.cp_air)
 
 #Stage 4 after combustion chamber
 pt4 = pt31 * eng.P_comb
@@ -455,13 +457,13 @@ mf4 = mf_fuel + mf31
 print("pt4: ", pt4)
 print("Tt4: ", Tt4)
 print("mf4: ", mf4)
-supers.s_4 = Stage(eng.M_max, pt4, Tt4, mf4)
+supers.s_4 = Stage(eng.M_max, pt4, Tt4, mf4, atmos.cp_gas)
 
 # Stage 41 (no leaks)
 pt41 = pt4
 Tt41 = Tt4
 mf41 = mf4
-supers.s_41 = Stage(eng.M_max, pt41, Tt41, mf41)
+supers.s_41 = Stage(eng.M_max, pt41, Tt41, mf41, atmos.cp_gas)
 
 #Stage 44 after HPT, supply energy to HPC
 W_req_HPT = W_HPC / eng.eff_mech
@@ -470,13 +472,13 @@ Tt44 = Tt41 - dt_from_work(W_req_HPT, mf41, atmos.cp_gas)
 pt44 = pt41 * p_21_turb(Tt44, Tt41, eng.eff_turb, atmos.k_gas)
 print("pt44: ", pt44)
 print("Tt44: ", Tt44)
-supers.s_44 = Stage(eng.M_max, pt44, Tt44, mf44)
+supers.s_44 = Stage(eng.M_max, pt44, Tt44, mf44, atmos.cp_gas)
 
 # Stage 45 (no leaks)
 mf45 = mf44
 Tt45 = Tt44 
 pt45 = pt44 
-supers.s_45 = Stage(eng.M_max, pt45, Tt45, mf45)
+supers.s_45 = Stage(eng.M_max, pt45, Tt45, mf45, atmos.cp_gas)
 
 #Stage 5 after LPT
 W_req_LPT = W_fan / eng.eff_mech
@@ -485,19 +487,19 @@ Tt5 = Tt45 - dt_from_work(W_req_LPT, mf5, atmos.cp_gas)
 pt5 = pt45 * p_21_turb(Tt5, Tt45, eng.eff_turb, atmos.k_gas)
 print("pt5: ", pt5)
 print("Tt5: ", Tt5)
-supers.s_5 = Stage(eng.M_max, pt5, Tt5, mf5)
+supers.s_5 = Stage(eng.M_max, pt5, Tt5, mf5, atmos.cp_gas)
 
 # Stage 6 (no leaks)
 mf6 = mf5
 Tt6 = Tt5
 pt6 = pt5
-supers.s_6 = Stage(eng.M_max, pt6, Tt6, mf6)
+supers.s_6 = Stage(eng.M_max, pt6, Tt6, mf6, atmos.cp_gas)
 
 # Stage 16 (no leaks since stage 13)
 mf16 = mf13
 Tt16 = Tt13
 pt16 = pt13
-supers.s_16 = Stage(eng.M_max, pt16, Tt16, mf16)
+supers.s_16 = Stage(eng.M_max, pt16, Tt16, mf16, atmos.cp_air)
 
 # Stage 163 unmixed bypass flow equal to 16
 mf163 = mf16
@@ -506,7 +508,7 @@ pt163 = pt16
 print("pt163: ", pt163)
 print("Tt163: ", Tt163)
 print("mf163: ", mf163)
-supers.s_163 = Stage(eng.M_max, pt163, Tt163, mf163)
+supers.s_163 = Stage(eng.M_max, pt163, Tt163, mf163, atmos.cp_air)
 
 # Stage 63 after afterburner
 Tt63 = eng.T_aft
@@ -517,7 +519,7 @@ pt63 = pt6 * eng.P_aft_wet
 print("pt63: ", pt63)
 print("Tt63: ", Tt63)
 print("mf63: ", mf63)
-supers.s_63 = Stage(eng.M_max, pt63, Tt63, mf63)
+supers.s_63 = Stage(eng.M_max, pt63, Tt63, mf63, atmos.cp_gas)
 
 # Stage 64 assumed to be the completed mixing place
 mf64 = mf63 + mf163
@@ -531,25 +533,25 @@ print("Tt64: ", Tt64)
 print("mf64: ", mf64)
 print("cp_mix: ", cp_mix)
 print("k_mix: ", k_mix)
-supers.s_64 = Stage(eng.M_max, pt64, Tt64, mf64)
+supers.s_64 = Stage(eng.M_max, pt64, Tt64, mf64, cp_mix)
 
 # Stage 65 equal to 64 but fully fully complete mixing
 mf65 = mf64
 pt65 = pt64
 Tt65 = Tt64
-supers.s_65 = Stage(eng.M_max, pt65, Tt65, mf65)
+supers.s_65 = Stage(eng.M_max, pt65, Tt65, mf65, cp_mix)
 
 # Stage 7 equal to 65 before nozzle
 mf7 = mf65
 pt7 = pt65
 Tt7 = Tt65
-supers.s_7 = Stage(eng.M_max, pt7, Tt7, mf7)
+supers.s_7 = Stage(eng.M_max, pt7, Tt7, mf7, cp_mix)
 
 # Stage 75 smallest part of nozzle
 mf75 = mf7
 Tt75 = Tt7
 pt75 = pt7 #ideal isentropic nozzle
-supers.s_75 = Stage(eng.M_max, pt75, Tt75, mf75)
+supers.s_75 = Stage(eng.M_max, pt75, Tt75, mf75, cp_mix)
 
 # Nozzle analysis
 p_crit = p_12_crit(eng.eff_nozzle_wet, k_mix)
@@ -590,7 +592,68 @@ print("T8: ", T8)
 print("v8: ", v8)
 print("F8: ", F8)
 
-supers.s_8 = Stage(eng.M_max, pt8, Tt8, mf8)
-supers.s_8_0 = Stage(eng.M_max, p8, T8, mf8)
+supers.s_8 = Stage(eng.M_max, pt8, Tt8, mf8, cp_mix)
+supers.s_8_0 = Stage(eng.M_max, p8, T8, mf8, cp_mix)
 
 print(supers)
+
+
+
+
+
+
+
+##############################################################################
+#######          #####
+   #            #
+   #    ######   ####
+   #                 #
+   #            #####
+##############################################################################
+
+# T_subs_dry_core, s_subs_dry_core, p_subs_dry_core, T_subs_dry_bp, s_subs_dry_bp, p_subs_dry_bp, names = subs_dry.T_s_points()
+# T_subs_wet_core, s_subs_wet_core, p_subs_wet_core, T_subs_wet_bp, s_subs_wet_bp, p_subs_wet_bp, names = subs_wet.T_s_points()
+# T_supers_core, s_supers_core, p_supers_core, T_supers_bp, s_supers_bp, p_supers_bp, names = supers.T_s_points()
+
+# plt.plot(s_subs_dry_core, T_subs_dry_core, label="Subsonic Dry Core")
+# plt.plot(s_subs_dry_bp, T_subs_dry_bp, label="Subsonic Dry Bypass")
+# plt.show()
+
+# plt.plot(s_subs_wet_core, T_subs_wet_core, label="Subsonic Wet Core")
+# plt.plot(s_subs_wet_bp, T_subs_wet_bp, label="Subsonic Wet Bypass")
+# plt.show()
+
+# plt.plot(s_supers_core, T_supers_core, label="Supersonic Core")
+# plt.plot(s_supers_bp, T_supers_bp, label="Supersonic Bypass")
+# plt.show()
+
+def plot_Ts(case, title):
+    T_core, s_core, p_core, T_bp, s_bp, p_bp, names = case.T_s_points()
+    stages_core, stages_bp = case.stage_list()
+
+    fig, ax = plt.subplots()
+
+    # isobars through each station
+    drawn = []
+    for stages, s_vals in ((stages_core, s_core), (stages_bp, s_bp)):
+        for stage, s_i in zip(stages, s_vals):
+            if any(np.isclose(stage.p, p, rtol=0.02) for p in drawn):
+                continue    # skip nearly identical pressures
+            drawn.append(stage.p)
+            T = np.linspace(0.85*stage.T, 1.15*stage.T, 100)
+            s = s_i + stage.cp*np.log(T/stage.T)
+            ax.plot(s, T, "--", color="grey", lw=0.7)
+            ax.annotate(f"{stage.p/1e5:.2f} bar", (s[-1], T[-1]), fontsize=7)
+
+    ax.plot(s_core, T_core, "o-", label="Core")
+    ax.plot(s_bp, T_bp, "s-", label="Bypass")
+
+    ax.set_title(title)
+    ax.set_xlabel(r"$s - s_{amb}$ [J/(kg K)]")
+    ax.set_ylabel("T [K]")
+    ax.legend()
+    plt.show()
+
+plot_Ts(subs_dry, "Subsonic dry")
+plot_Ts(subs_wet, "Subsonic wet")
+plot_Ts(supers, "Supersonic")

@@ -1,3 +1,5 @@
+from math import log as ln
+
 def eff_comb(mf, cp, dT_comb, mf_f, LHV_f):
     eff = (mf * cp * dT_comb) / (mf_f * LHV_f)
     return eff
@@ -52,3 +54,8 @@ def p_21_turb(T2, T1, eff_isen, k):
 def p_12_crit(eff_nozzle, k):
     p = ( 1 - (1/eff_nozzle)* ((k - 1)/(k + 1)))**(-k/(k-1))
     return p
+
+def ds(T2, T1, p2, p1, cp, R):
+    ds = cp * ln(T2/T1) - R * ln(p2/p1)
+    return ds
+

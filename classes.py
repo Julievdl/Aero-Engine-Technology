@@ -1,3 +1,5 @@
+from functions import *
+
 class Atmos:
     #Contains atmosphere/gas constants
     
@@ -57,16 +59,17 @@ print(Eng.mf_bp / Eng.mf_core)
     
 class Stage():
     #Contains a single stages data
-    def __init__(self, M, p, T, mf):
+    def __init__(self, M, p, T, mf, cp=1150):
         self.M = M
         self.p = p
         self.T = T
         self.mf = mf
+        self.cp = cp
     
     
 class Stages:
     #Contains the data of all the stages combined
-    def __init__(self, M):
+    def __init__(self, M, atmos, eng):
         self.s_0 = Stage(M,1,1,1)
         
         self.s_2 = Stage(M,1,1,1)
@@ -97,9 +100,68 @@ class Stages:
         
         self.s_8 = Stage(M,1,1,1)
         self.s_8_0 = Stage(M,1,1,1)
-    
+        self.atmos = atmos
+        self.eng = eng
+        
     choked = False
     thrust = 0
+    stage_names = ["s_0", "s_2", "s_21", "s_25", "s_13", "s_3", "s_31",
+                    "s_4", "s_41", "s_44", "s_45", "s_5", "s_16", "s_6",
+                    "s_163", "s_63", "s_64", "s_65", "s_7", "s_75", "s_8", "s_8_0"]
+    
+    def stage_list(self):
+        stages_core = [self.s_0, self.s_2, self.s_21, self.s_25, self.s_3, self.s_31, 
+                       self.s_4, self.s_41, self.s_44, self.s_45, self.s_5, self.s_6, 
+                       self.s_63, self.s_64, self.s_65, self.s_7, self.s_75, self.s_8, self.s_8_0]
+        stages_bp = [self.s_0, self.s_2, self.s_21, self.s_13, self.s_16, self.s_163, 
+                     self.s_64, self.s_65, self.s_7, self.s_75, self.s_8, self.s_8_0]
+        
+        return stages_core, stages_bp
+    
+    
+    def T_s_points(self):
+        stages_core, stages_bp = self.stage_list()
+        
+        T_core = []
+        s_core = []
+        p_core = []
+        
+        s_0 = 0
+        T_0 = self.atmos.T_amb
+        p_0 = self.atmos.p_amb
+        
+        for stage in stages_core:
+            T_core.append(stage.T)
+            p_core.append(stage.p)
+            
+            s_1 = s_0 + ds(stage.T, T_0, stage.p, p_0, stage.cp, self.atmos.R)
+            s_core.append(s_1)
+            
+            T_0 = stage.T
+            p_0 = stage.p
+            s_0 = s_1
+            
+        T_bp = []
+        s_bp = []
+        p_bp = []
+        
+        s_0 = 0
+        T_0 = self.atmos.T_amb
+        p_0 = self.atmos.p_amb
+        
+        for stage in stages_bp:
+            T_bp.append(stage.T)
+            p_bp.append(stage.p)
+            
+            s_1 = s_0 + ds(stage.T, T_0, stage.p, p_0, stage.cp, self.atmos.R)
+            s_bp.append(s_1)
+            
+            T_0 = stage.T
+            p_0 = stage.p
+            s_0 = s_1
+        
+        return T_core, s_core, p_core, T_bp, s_bp, p_bp, self.stage_names
+    
     
     
     
