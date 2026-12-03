@@ -10,6 +10,8 @@ subs_dry = Stages(eng.M_cruise, atmos, eng)
 subs_wet = Stages(eng.M_cruise, atmos, eng)
 supers = Stages(eng.M_max, atmos, eng)
 
+subs_wet.wet = True
+supers.wet = True
 
 ##############################################################################
  #####  #    #  ####    #####
@@ -22,6 +24,8 @@ supers = Stages(eng.M_max, atmos, eng)
 #Subsonic conditions (0.9 Mach) dry + wet ------------------------------------
 print("\n###############\n SUBSONIC CONDITIONS [M=0.9] STAGE 0 - 6\n###############\n")
 v_inf_subs = sqrt(atmos.k_air * atmos.R * atmos.T_amb) * eng.M_cruise
+subs_dry.v_inf = v_inf_subs
+subs_wet.v_inf = v_inf_subs
 
 #Stage 0
 Tt0 = T_tot_frac(atmos.k_air, eng.M_cruise) * atmos.T_amb
@@ -103,7 +107,9 @@ print("pt4: ", pt4)
 print("Tt4: ", Tt4)
 print("mf4: ", mf4)
 subs_dry.s_4 = Stage(eng.M_cruise, pt4, Tt4, mf4, atmos.cp_gas)
+subs_dry.mf_fuel_main = mf_fuel
 subs_wet.s_4 = subs_dry.s_4
+subs_wet.mf_fuel_main = mf_fuel
 
 # Stage 41 (no leaks)
 pt41 = pt4
@@ -187,6 +193,7 @@ subs_dry.s_63 = Stage(eng.M_cruise, pt63, Tt63, mf63, atmos.cp_gas)
 # Stage 64 assumed to be the completed mixing place
 mf64 = mf63 + mf163
 pt64 = (mf63 * pt63 + mf163 * pt163) / mf64
+
 #Assumption: cp of mixture is weighted average of cp of each stream
 cp_mix = (mf63 * atmos.cp_gas + mf163 * atmos.cp_air) / mf64
 k_mix = cp_mix / (cp_mix - atmos.R) # Specific heat ratio
@@ -197,6 +204,8 @@ print("mf64: ", mf64)
 print("cp_mix: ", cp_mix)
 print("k_mix: ", k_mix)
 subs_dry.s_64 = Stage(eng.M_cruise, pt64, Tt64, mf64, cp_mix)
+subs_dry.k_mix = k_mix
+subs_dry.cp_mix = cp_mix
 
 # Stage 65 equal to 64 but fully fully complete mixing
 mf65 = mf64
@@ -219,8 +228,8 @@ subs_dry.s_75 = Stage(eng.M_cruise, pt75, Tt75, mf75, cp_mix)
 # Nozzle analysis
 p_crit = p_12_crit(eng.eff_nozzle_dry, k_mix)
 p7a = pt7 / atmos.p_amb
-print("p7a: ", p7a)
-print("p_crit: ", p_crit)
+print("\np7a: ", p7a)
+print("\np_crit: ", p_crit)
 
 # Stage 8 nozzle exit
 mf8 = mf75
@@ -228,7 +237,7 @@ pt8 = pt75
 Tt8 = Tt75
 if p7a <= p_crit:
     # Not choked, expansion to ambient pressure
-    print("Not choked")
+    print("\nNot choked")
     subs_dry.choked = False
     p8 = atmos.p_amb 
     T8 = Tt8 * (1 + eng.eff_nozzle_dry * ( (p8/pt8)**((k_mix-1)/k_mix) - 1))
@@ -236,10 +245,11 @@ if p7a <= p_crit:
     v8 = sqrt(2 * cp_mix * eng.eff_nozzle_dry * Tt8 * (1 - (pt8/atmos.p_amb)**(-(k_mix - 1)/k_mix)) )
     F8 = mf8 * (v8 - v_inf_subs)
     subs_dry.thrust = F8
+    subs_dry.v_8 = v8
     
 elif p7a > p_crit:
     # Choked, expansion to critical pressure
-    print("Choked")
+    print("\nChoked")
     subs_dry.choked = True
     p8 = pt8 / p_crit
     T8 = Tt8 * (2/(k_mix + 1))
@@ -249,6 +259,8 @@ elif p7a > p_crit:
     A8 = mf8 / (rho8 * v8)
     F8 = mf8 * (v8 - v_inf_subs) + A8 * (p8 - atmos.p_amb)
     subs_dry.thrust = F8
+    subs_dry.v_8 = v8
+    subs_dry.A_8 = A8
 
 print("p8: ", p8)
 print("T8: ", T8)
@@ -292,6 +304,7 @@ print("pt63: ", pt63)
 print("Tt63: ", Tt63)
 print("mf63: ", mf63)
 subs_wet.s_63 = Stage(eng.M_cruise, pt63, Tt63, mf63, atmos.cp_gas)
+subs_wet.mf_fuel_aft = mf_fuel_aft
 
 # Stage 64 assumed to be the completed mixing place
 mf64 = mf63 + mf163
@@ -306,6 +319,8 @@ print("mf64: ", mf64)
 print("cp_mix: ", cp_mix)
 print("k_mix: ", k_mix)
 subs_wet.s_64 = Stage(eng.M_cruise, pt64, Tt64, mf64, cp_mix)
+subs_wet.k_mix = k_mix
+subs_wet.cp_mix = cp_mix
 
 # Stage 65 equal to 64 but fully fully complete mixing
 mf65 = mf64
@@ -328,8 +343,8 @@ subs_wet.s_75 = Stage(eng.M_cruise, pt75, Tt75, mf75, cp_mix)
 # Nozzle analysis
 p_crit = p_12_crit(eng.eff_nozzle_wet, k_mix)
 p7a = pt7 / atmos.p_amb
-print("p7a: ", p7a)
-print("p_crit: ", p_crit)
+print("\np7a: ", p7a)
+print("\np_crit: ", p_crit)
 
 # Stage 8 nozzle exit
 mf8 = mf75
@@ -337,7 +352,7 @@ pt8 = pt75
 Tt8 = Tt75
 if p7a <= p_crit:
     # Not choked, expansion to ambient pressure
-    print("Not choked")
+    print("\nNot choked")
     subs_wet.choked = False
     p8 = atmos.p_amb 
     T8 = Tt8 * (1 + eng.eff_nozzle_wet * ( (p8/pt8)**((k_mix-1)/k_mix) - 1))
@@ -345,10 +360,11 @@ if p7a <= p_crit:
     v8 = sqrt(2 * cp_mix * eng.eff_nozzle_wet * Tt8 * (1 - (pt8/atmos.p_amb)**(-(k_mix - 1)/k_mix)) )
     F8 = mf8 * (v8 - v_inf_subs)
     subs_wet.thrust = F8
+    subs_wet.v_8 = v8
     
 elif p7a > p_crit:
     # Choked, expansion to critical pressure
-    print("Choked")
+    print("\nChoked")
     subs_wet.choked = True
     p8 = pt8 / p_crit
     T8 = Tt8 * (2/(k_mix + 1))
@@ -358,6 +374,8 @@ elif p7a > p_crit:
     A8 = mf8 / (rho8 * v8)
     F8 = mf8 * (v8 - v_inf_subs) + A8 * (p8 - atmos.p_amb)
     subs_wet.thrust = F8
+    subs_wet.v_8 = v8
+    subs_wet.A_8 = A8
 
 print("p8: ", p8)
 print("T8: ", T8)
@@ -383,7 +401,8 @@ print(subs_wet)
 ##########################################################################
 #supersonic conditions (2.0 Mach) wet ------------------------------------
 print("\n###############\n SUPERSONIC CONDITIONS [M=2.0]\n###############\n")
-v_inf_subs = sqrt(atmos.k_air * atmos.R * atmos.T_amb) * eng.M_max
+v_inf_supers = sqrt(atmos.k_air * atmos.R * atmos.T_amb) * eng.M_max
+supers.v_inf = v_inf_supers
 
 #Stage 0
 Tt0 = T_tot_frac(atmos.k_air, eng.M_max) * atmos.T_amb
@@ -458,6 +477,7 @@ print("pt4: ", pt4)
 print("Tt4: ", Tt4)
 print("mf4: ", mf4)
 supers.s_4 = Stage(eng.M_max, pt4, Tt4, mf4, atmos.cp_gas)
+supers.mf_fuel_main = mf_fuel
 
 # Stage 41 (no leaks)
 pt41 = pt4
@@ -520,6 +540,7 @@ print("pt63: ", pt63)
 print("Tt63: ", Tt63)
 print("mf63: ", mf63)
 supers.s_63 = Stage(eng.M_max, pt63, Tt63, mf63, atmos.cp_gas)
+supers.mf_fuel_aft = mf_fuel_aft
 
 # Stage 64 assumed to be the completed mixing place
 mf64 = mf63 + mf163
@@ -534,6 +555,8 @@ print("mf64: ", mf64)
 print("cp_mix: ", cp_mix)
 print("k_mix: ", k_mix)
 supers.s_64 = Stage(eng.M_max, pt64, Tt64, mf64, cp_mix)
+supers.k_mix = k_mix
+supers.cp_mix = cp_mix
 
 # Stage 65 equal to 64 but fully fully complete mixing
 mf65 = mf64
@@ -556,8 +579,8 @@ supers.s_75 = Stage(eng.M_max, pt75, Tt75, mf75, cp_mix)
 # Nozzle analysis
 p_crit = p_12_crit(eng.eff_nozzle_wet, k_mix)
 p7a = pt7 / atmos.p_amb
-print("p7a: ", p7a)
-print("p_crit: ", p_crit)
+print("\np7a: ", p7a)
+print("\np_crit: ", p_crit)
 
 # Stage 8 nozzle exit
 mf8 = mf75
@@ -565,7 +588,7 @@ pt8 = pt75
 Tt8 = Tt75
 if p7a <= p_crit:
     # Not choked, expansion to ambient pressure
-    print("Not choked")
+    print("\nNot choked")
     supers.choked = False
     p8 = atmos.p_amb 
     T8 = Tt8 * (1 + eng.eff_nozzle_wet * ( (p8/pt8)**((k_mix-1)/k_mix) - 1))
@@ -573,10 +596,11 @@ if p7a <= p_crit:
     v8 = sqrt(2 * cp_mix * eng.eff_nozzle_wet * Tt8 * (1 - (pt8/atmos.p_amb)**(-(k_mix - 1)/k_mix)) )
     F8 = mf8 * (v8 - v_inf_subs)
     supers.thrust = F8
+    supers.v_8 = v8
     
 elif p7a > p_crit:
     # Choked, expansion to critical pressure
-    print("Choked")
+    print("\nChoked")
     supers.choked = True
     p8 = pt8 / p_crit
     T8 = Tt8 * (2/(k_mix + 1))
@@ -586,6 +610,8 @@ elif p7a > p_crit:
     A8 = mf8 / (rho8 * v8)
     F8 = mf8 * (v8 - v_inf_subs) + A8 * (p8 - atmos.p_amb)
     supers.thrust = F8
+    supers.v_8 = v8
+    supers.A_8 = A8
 
 print("p8: ", p8)
 print("T8: ", T8)
@@ -637,23 +663,30 @@ def plot_Ts(case, title):
     drawn = []
     for stages, s_vals in ((stages_core, s_core), (stages_bp, s_bp)):
         for stage, s_i in zip(stages, s_vals):
-            if any(np.isclose(stage.p, p, rtol=0.02) for p in drawn):
-                continue    # skip nearly identical pressures
-            drawn.append(stage.p)
+            
             T = np.linspace(0.85*stage.T, 1.15*stage.T, 100)
             s = s_i + stage.cp*np.log(T/stage.T)
             ax.plot(s, T, "--", color="grey", lw=0.7)
             ax.annotate(f"{stage.p/1e5:.2f} bar", (s[-1], T[-1]), fontsize=7)
 
     ax.plot(s_core, T_core, "o-", label="Core")
-    ax.plot(s_bp, T_bp, "s-", label="Bypass")
+    #ax.plot(s_bp, T_bp, "s-", label="Bypass")
 
     ax.set_title(title)
     ax.set_xlabel(r"$s - s_{amb}$ [J/(kg K)]")
     ax.set_ylabel("T [K]")
+    ax.set_xlim([0,2000])
+    ax.set_ylim([0,2500])
     ax.legend()
     plt.show()
 
-plot_Ts(subs_dry, "Subsonic dry")
-plot_Ts(subs_wet, "Subsonic wet")
-plot_Ts(supers, "Supersonic")
+# plot_Ts(subs_dry, "Subsonic dry")
+# plot_Ts(subs_wet, "Subsonic wet")
+# plot_Ts(supers, "Supersonic")
+
+eff = sankey_choked(subs_dry)
+print("Subsonic dry efficiency: ", eff)
+eff = sankey_choked(subs_wet)
+print("Subsonic wet efficiency: ", eff)
+eff = sankey_choked(supers)
+print("Supersonic efficiency: ", eff)

@@ -59,3 +59,36 @@ def ds(T2, T1, p2, p1, cp, R):
     ds = cp * ln(T2/T1) - R * ln(p2/p1)
     return ds
 
+def sankey_choked(stages):
+    eff = dict()
+    
+    #Combustion efficiency
+    eff['eff_comb_main'] = stages.eng.eff_comb_main
+    
+    if stages.wet:
+        eff['eff_comb_aft'] = stages.eng.eff_comb_aft
+        eff['eff_comb_total'] = (stages.mf_fuel_main * eff['eff_comb_main'] + stages.mf_fuel_aft * eff['eff_comb_aft']) / (stages.mf_fuel_main + stages.mf_fuel_aft)
+    else:
+        eff['eff_comb_total'] = eff['eff_comb_main']
+    
+    #Gas generator work    
+    T8_isen = stages.s_7.T * (stages.atmos.p_amb / stages.s_7.p)**((stages.k_mix - 1)/stages.k_mix)
+    
+    W_gg = stages.s_7.mf * stages.s_7.cp * (stages.s_7.T - T8_isen)
+    
+    print("W_gg: ", W_gg)
+    
+    #Still wrong....
+    eff['eff_thdy'] = W_gg / (stages.s_31.mf * stages.s_4.cp * (stages.s_4.T - stages.s_31.T) + stages.s_6.mf * stages.s_63.cp * (stages.s_63.T - stages.s_6.T))
+    
+    vj_eff = stages.v_8 + (stages.A_8*(stages.s_8_0.p-stages.atmos.p_amb)) / stages.s_8.mf
+    
+    eff['eff_jetgen'] = (0.5 * stages.s_8.mf * ((vj_eff)**2 - stages.v_inf**2)) / W_gg
+    
+    eff['eff_prop'] = 2 / (1 + (vj_eff/stages.v_inf))
+    
+    eff['eff_thrm'] = eff['eff_comb_main'] * eff['eff_thdy'] * eff['eff_jetgen']
+
+    eff['eff_total'] = eff['eff_thrm'] * eff['eff_prop']
+    
+    return eff

@@ -102,9 +102,21 @@ class Stages:
         self.s_8_0 = Stage(M,1,1,1)
         self.atmos = atmos
         self.eng = eng
-        
+    
+    wet = False
+    
+    mf_fuel_main = 0
+    mf_fuel_aft = 0
+       
     choked = False
     thrust = 0
+    v_8 = 0
+    v_inf = 0
+    A_8 = 0
+    
+    k_mix = 0
+    cp_mix = 0
+    
     stage_names = ["s_0", "s_2", "s_21", "s_25", "s_13", "s_3", "s_31",
                     "s_4", "s_41", "s_44", "s_45", "s_5", "s_16", "s_6",
                     "s_163", "s_63", "s_64", "s_65", "s_7", "s_75", "s_8", "s_8_0"]
