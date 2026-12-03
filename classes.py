@@ -10,6 +10,8 @@ class Atmos:
     h = 11000 # m
     T_amb = 216 # K
     p_amb = 0.22631 * 10**5 # Pa
+    
+    R = 287 # J/kg K
 
 class Engine:
     #Contains engine constants
@@ -21,7 +23,7 @@ class Engine:
     D = 1.181 # m
     W_dry = 1696 # kg
     
-    LHV = 43000000 # Fuel Caloric Value J
+    LHV = 43000000 # Fuel Caloric Value J/kg
     
     BPR = 0.36
     mf_corr = 110 # kg/s
@@ -34,7 +36,7 @@ class Engine:
     
     P_LPC = 3.0 # Low Pressure Compressor Pressure Ratio
     P_inlet_subs = 0.98 # P02/P00 for subsonic conditions
-    P_inlet_supers = 1.0 - 0.075 * (M_max) # P02/P00 supersonic
+    P_inlet_supers = 1.0 - 0.075 * (M_max - 1)**(1.35) # P02/P00 supersonic
     P_comb = 0.95 # Combustion chamber pressure ratio
     P_aft_dry = 0.98 # Dry mode afterburner pressure ratio
     P_aft_wet = 0.94 # Wet mode afterburner pressure ratio
