@@ -2,7 +2,9 @@ from functions import *
 from classes import *
 from math import sqrt
 import matplotlib.pyplot as plt
+from matplotlib.sankey import Sankey
 import numpy as np
+import plotly.graph_objects as go
 
 eng = Engine()
 atmos = Atmos()
@@ -684,9 +686,14 @@ def plot_Ts(case, title):
 # plot_Ts(subs_wet, "Subsonic wet")
 # plot_Ts(supers, "Supersonic")
 
-eff = sankey_choked(subs_dry)
-print("Subsonic dry efficiency: ", eff)
-eff = sankey_choked(subs_wet)
-print("Subsonic wet efficiency: ", eff)
-eff = sankey_choked(supers)
-print("Supersonic efficiency: ", eff)
+eff_subs_dry = sankey_choked(subs_dry)
+print("Subsonic dry efficiency: ", eff_subs_dry)
+eff_subs_wet = sankey_choked(subs_wet)
+print("Subsonic wet efficiency: ", eff_subs_wet)
+eff_supers = sankey_choked(supers)
+print("Supersonic efficiency: ", eff_supers)
+
+
+plot_sankey("sub_dry", subs_dry, eff_subs_dry)
+plot_sankey("sub_wet", subs_wet, eff_subs_wet)
+plot_sankey("supers", supers, eff_supers)

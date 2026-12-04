@@ -1,4 +1,9 @@
 from math import log as ln
+import matplotlib.pyplot as plt
+from matplotlib.sankey import Sankey
+import numpy as np
+import plotly.graph_objects as go
+
 
 def eff_comb(mf, cp, dT_comb, mf_f, LHV_f):
     eff = (mf * cp * dT_comb) / (mf_f * LHV_f)
@@ -63,13 +68,13 @@ def sankey_choked(stages):
     eff = dict()
     
     #Combustion efficiency
-    eff['eff_comb_main'] = stages.eng.eff_comb_main
+    eff['comb_main'] = stages.eng.eff_comb_main
     
     if stages.wet:
-        eff['eff_comb_aft'] = stages.eng.eff_comb_aft
-        eff['eff_comb_total'] = (stages.mf_fuel_main * eff['eff_comb_main'] + stages.mf_fuel_aft * eff['eff_comb_aft']) / (stages.mf_fuel_main + stages.mf_fuel_aft)
+        eff['comb_aft'] = stages.eng.eff_comb_aft
+        eff['comb_total'] = (stages.mf_fuel_main * eff['comb_main'] + stages.mf_fuel_aft * eff['comb_aft']) / (stages.mf_fuel_main + stages.mf_fuel_aft)
     else:
-        eff['eff_comb_total'] = eff['eff_comb_main']
+        eff['comb_total'] = eff['comb_main']
     
     #Gas generator work    
     T8_isen = stages.s_7.T * (stages.atmos.p_amb / stages.s_7.p)**((stages.k_mix - 1)/stages.k_mix)
@@ -79,16 +84,116 @@ def sankey_choked(stages):
     print("W_gg: ", W_gg)
     
     #Still wrong....
-    eff['eff_thdy'] = W_gg / (stages.s_31.mf * stages.s_4.cp * (stages.s_4.T - stages.s_31.T) + stages.s_6.mf * stages.s_63.cp * (stages.s_63.T - stages.s_6.T))
+    eff['thdy'] = W_gg / (stages.s_31.mf * stages.s_4.cp * (stages.s_4.T - stages.s_31.T) + stages.s_6.mf * stages.s_63.cp * (stages.s_63.T - stages.s_6.T))
     
     vj_eff = stages.v_8 + (stages.A_8*(stages.s_8_0.p-stages.atmos.p_amb)) / stages.s_8.mf
     
-    eff['eff_jetgen'] = (0.5 * stages.s_8.mf * ((vj_eff)**2 - stages.v_inf**2)) / W_gg
+    eff['jetgen'] = (0.5 * stages.s_8.mf * ((vj_eff)**2 - stages.v_inf**2)) / W_gg
     
-    eff['eff_prop'] = 2 / (1 + (vj_eff/stages.v_inf))
+    eff['prop'] = 2 / (1 + (vj_eff/stages.v_inf))
     
-    eff['eff_thrm'] = eff['eff_comb_main'] * eff['eff_thdy'] * eff['eff_jetgen']
+    eff['thrm'] = eff['comb_total'] * eff['thdy'] * eff['jetgen']
 
-    eff['eff_total'] = eff['eff_thrm'] * eff['eff_prop']
+    eff['total'] = eff['thrm'] * eff['prop']
     
     return eff
+
+def plot_sankey(plot_name, stages, eff):
+    ##Without intermeds
+    #Input-------------------------------
+    chem_pwr = 1.0
+    #Chemical power----------------------
+    heat = chem_pwr * eff['comb_total']
+    #out: comb main and aft
+    comb_total = chem_pwr - heat
+    comb_main_out = (comb_total / (stages.mf_fuel_main + stages.mf_fuel_aft)) * stages.mf_fuel_main
+    comb_aft_out =  (comb_total / (stages.mf_fuel_main + stages.mf_fuel_aft)) * stages.mf_fuel_aft
+
+
+    #Heat--------------------------------
+    gas_pwr = heat * eff['thdy']
+    #out: heat thdy
+    thdy_out = heat - gas_pwr
+
+    #Gas power---------------------------
+    prop_jet_pwr = gas_pwr * eff['jetgen']
+    #out: heat jetgen
+    jetgen_out = gas_pwr - prop_jet_pwr
+
+    #Prop jet power----------------------
+    thrust = prop_jet_pwr * eff['prop']
+    #out: kinetic energy
+    prop_out = prop_jet_pwr - thrust
+
+    #Thrust power------------------------
+
+    effs = [chem_pwr, -1 * comb_main_out, -1 * comb_aft_out, -1 * thdy_out, -1 * jetgen_out, -1 * prop_out, -1 * thrust]
+    effs2 = [chem_pwr, heat, comb_total, gas_pwr, thdy_out, prop_jet_pwr, jetgen_out, thrust, prop_out, thrust]
+
+    fs = 20
+
+    # Sankey
+    comb_label = (f"Combustion loss {100*comb_total:.2f} %\n"
+                  f"- Main {100*comb_main_out:.2f} %\n"
+                  f"- Afterburner {100*comb_aft_out:.2f} %")
+    flows = [chem_pwr, -comb_total, -thdy_out, -jetgen_out, -prop_out, -thrust]
+    labels = ["", comb_label,
+              f"Thermodynamic heat\n{100*thdy_out:.2f} %",
+              f"Jet generation heat\n{100*jetgen_out:.2f} %",
+              f"Kinetic energy\n{100*prop_out:.2f} %", ""]
+
+    fig, ax = plt.subplots(figsize=(17, 9))
+
+    d = Sankey(ax=ax, flows=[100*f for f in flows], labels=labels,
+               orientations=[0, 1, 1, 1, 1, 0],
+               scale=1/100, format=lambda v: "",
+               shoulder=0, head_angle=120, rotation=-90, gap=0.7,
+               pathlengths=[0.6, 0.6, 0.6, 0.8, 0.8, 0.6],
+               facecolor='#d9a0a0', edgecolor='none').finish()[0]
+
+    tip_x = [t[0] for t in d.tips]
+    tip_y = [t[1] for t in d.tips]
+    cx = tip_x[0]                              # centre of input
+    box_l, box_r = cx - 1.7, cx + 0.7          # box edges
+    label_x = max(max(tip_x[1:5]), box_r) + 0.15
+
+    # Loss labels in one aligned column
+    for i, text in enumerate(d.texts):
+        if i in (0, 5):                        # already shown in boxes
+            text.set_visible(False)
+        else:
+            text.set_text(labels[i])
+            text.set_position((label_x, tip_y[i]))
+            text.set(ha='left', va='center', fontsize=fs)
+
+    # Stage boxes, placed between the loss arrows
+    box_y = [tip_y[1] + 0.3,
+             (tip_y[1] + tip_y[2]) / 2 + 0.1,
+             (tip_y[2] + tip_y[3]) / 2 + 0.1,
+             (tip_y[3] + tip_y[4]) / 2 + 0.1,
+             tip_y[5] + 0.4]
+    names = ["Chemical power", "Heat", "Gas power",
+             "Propulsive jet power", "Thrust power"]
+    values = [chem_pwr, heat, gas_pwr, prop_jet_pwr, thrust]
+
+    h = 0.24                                   # box height
+    for name, val, y in zip(names, values, box_y):
+        ax.add_patch(plt.Rectangle((box_l, y - h/2), box_r - box_l, h,
+                                   fc='white', ec='black', zorder=4))
+        ax.text(box_l + 0.08, y, name, va='center', ha='left',
+                fontsize=fs, zorder=5)
+        ax.text(box_r - 0.08, y, f"{100*val:.1f} %", va='center', ha='right',
+                fontsize=fs, zorder=5)
+
+    # Explicit limits so nothing is clipped
+    ax.set_xlim(box_l - 0.1, label_x + 1.3)
+    ax.set_ylim(min(tip_y[5], box_y[-1] - h) - 0.15,
+                max(tip_y[0], box_y[0] + h) + 0.2)
+    ax.set_aspect('equal', adjustable='box')
+    ax.axis('off')
+
+    fig.tight_layout()
+    fig.savefig(plot_name, dpi=600, bbox_inches='tight', pad_inches=0.1)
+    #plt.show()
+    
+    return
