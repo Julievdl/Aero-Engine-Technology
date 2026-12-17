@@ -64,6 +64,17 @@ def ds(T2, T1, p2, p1, cp, R):
     ds = cp * ln(T2/T1) - R * ln(p2/p1)
     return ds
 
+def entropy(T, p, cp, R):
+    #11km reference
+    T_amb = 216 # K
+    p_amb = 0.22631 * 10**5 # Pa 
+    s = []
+    for i in range(len(T)):
+            s.append(ds(T[i],T_amb,p,p_amb,cp,R))
+
+        
+    return s
+
 def sankey_choked(stages):
     eff = dict()
     
@@ -83,7 +94,6 @@ def sankey_choked(stages):
     
     print("W_gg: ", W_gg)
     
-    #Still wrong....
     eff['thdy'] = W_gg / (stages.s_31.mf * stages.s_4.cp * (stages.s_4.T - stages.s_31.T) + stages.s_6.mf * stages.s_63.cp * (stages.s_63.T - stages.s_6.T))
     
     vj_eff = stages.v_8 + (stages.A_8*(stages.s_8_0.p-stages.atmos.p_amb)) / stages.s_8.mf
@@ -129,6 +139,7 @@ def plot_sankey(plot_name, stages, eff):
 
     effs = [chem_pwr, -1 * comb_main_out, -1 * comb_aft_out, -1 * thdy_out, -1 * jetgen_out, -1 * prop_out, -1 * thrust]
     effs2 = [chem_pwr, heat, comb_total, gas_pwr, thdy_out, prop_jet_pwr, jetgen_out, thrust, prop_out, thrust]
+    effs3 = [chem_pwr, heat, gas_pwr, prop_jet_pwr, thrust]
 
     fs = 20
 
@@ -182,7 +193,7 @@ def plot_sankey(plot_name, stages, eff):
                                    fc='white', ec='black', zorder=4))
         ax.text(box_l + 0.08, y, name, va='center', ha='left',
                 fontsize=fs, zorder=5)
-        ax.text(box_r - 0.08, y, f"{100*val:.1f} %", va='center', ha='right',
+        ax.text(box_r - 0.08, y, f"{100*val:.2f} %", va='center', ha='right',
                 fontsize=fs, zorder=5)
 
     # Explicit limits so nothing is clipped
@@ -195,5 +206,6 @@ def plot_sankey(plot_name, stages, eff):
     fig.tight_layout()
     fig.savefig(plot_name, dpi=600, bbox_inches='tight', pad_inches=0.1)
     #plt.show()
+    plt.close()
     
-    return
+    return effs2, effs3

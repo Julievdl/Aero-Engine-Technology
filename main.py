@@ -596,7 +596,7 @@ if p7a <= p_crit:
     T8 = Tt8 * (1 + eng.eff_nozzle_wet * ( (p8/pt8)**((k_mix-1)/k_mix) - 1))
     
     v8 = sqrt(2 * cp_mix * eng.eff_nozzle_wet * Tt8 * (1 - (pt8/atmos.p_amb)**(-(k_mix - 1)/k_mix)) )
-    F8 = mf8 * (v8 - v_inf_subs)
+    F8 = mf8 * (v8 - v_inf_supers)
     supers.thrust = F8
     supers.v_8 = v8
     
@@ -610,7 +610,7 @@ elif p7a > p_crit:
     v8 = sqrt(k_mix * atmos.R * T8)
     rho8 = p8 / (atmos.R * T8)
     A8 = mf8 / (rho8 * v8)
-    F8 = mf8 * (v8 - v_inf_subs) + A8 * (p8 - atmos.p_amb)
+    F8 = mf8 * (v8 - v_inf_supers) + A8 * (p8 - atmos.p_amb)
     supers.thrust = F8
     supers.v_8 = v8
     supers.A_8 = A8
@@ -639,52 +639,103 @@ print(supers)
    #            #####
 ##############################################################################
 
-# T_subs_dry_core, s_subs_dry_core, p_subs_dry_core, T_subs_dry_bp, s_subs_dry_bp, p_subs_dry_bp, names = subs_dry.T_s_points()
-# T_subs_wet_core, s_subs_wet_core, p_subs_wet_core, T_subs_wet_bp, s_subs_wet_bp, p_subs_wet_bp, names = subs_wet.T_s_points()
-# T_supers_core, s_supers_core, p_supers_core, T_supers_bp, s_supers_bp, p_supers_bp, names = supers.T_s_points()
+T_subs_dry_core, s_subs_dry_core, p_subs_dry_core, T_subs_dry_bp, s_subs_dry_bp, p_subs_dry_bp, names = subs_dry.T_s_points()
+T_subs_wet_core, s_subs_wet_core, p_subs_wet_core, T_subs_wet_bp, s_subs_wet_bp, p_subs_wet_bp, names = subs_wet.T_s_points()
+T_supers_core, s_supers_core, p_supers_core, T_supers_bp, s_supers_bp, p_supers_bp, names = supers.T_s_points()
 
-# plt.plot(s_subs_dry_core, T_subs_dry_core, label="Subsonic Dry Core")
-# plt.plot(s_subs_dry_bp, T_subs_dry_bp, label="Subsonic Dry Bypass")
-# plt.show()
 
-# plt.plot(s_subs_wet_core, T_subs_wet_core, label="Subsonic Wet Core")
-# plt.plot(s_subs_wet_bp, T_subs_wet_bp, label="Subsonic Wet Bypass")
-# plt.show()
+fig, ax = plt.subplots()
+ax.plot(s_subs_dry_core, T_subs_dry_core, marker='o', label="Subsonic Dry Core")
+ax.plot([s_subs_dry_bp[2],s_subs_dry_core[-6]], [T_subs_dry_bp[2],T_subs_dry_core[-6]], linestyle='--', label="Subsonic Dry Bypass")
+ax.set_xlim([0,2150])
 
-# plt.plot(s_supers_core, T_supers_core, label="Supersonic Core")
-# plt.plot(s_supers_bp, T_supers_bp, label="Supersonic Bypass")
-# plt.show()
+y_coord = T_subs_dry_core
+y_coord[-6] = y_coord[-6] - 80
+y_coord[-1] = y_coord[-1] - 30
+for i in range(len(s_subs_dry_core)):
+    ax.annotate(subs_dry.stage_names_dry_brief[i], (s_subs_dry_core[i]+60, y_coord[i]))
+ax.legend()
+ax.set_xlabel("s [J/K] (s=0 reference)")
+ax.set_ylabel("T [K]")
+ax.grid()
+fig.savefig("Ts_subs_dry", dpi=600, bbox_inches='tight', pad_inches=0.1)
 
-def plot_Ts(case, title):
-    T_core, s_core, p_core, T_bp, s_bp, p_bp, names = case.T_s_points()
-    stages_core, stages_bp = case.stage_list()
 
-    fig, ax = plt.subplots()
+fig, ax = plt.subplots()
+ax.plot(s_subs_wet_core, T_subs_wet_core, marker='o', label="Subsonic Wet Core")
+ax.plot([s_subs_wet_bp[2],s_subs_wet_core[-6]], [T_subs_wet_bp[2],T_subs_wet_core[-6]], linestyle='--', label="Subsonic Wet Bypass")
+ax.set_xlim([0,2150])
 
-    # isobars through each station
-    drawn = []
-    for stages, s_vals in ((stages_core, s_core), (stages_bp, s_bp)):
-        for stage, s_i in zip(stages, s_vals):
-            
-            T = np.linspace(0.85*stage.T, 1.15*stage.T, 100)
-            s = s_i + stage.cp*np.log(T/stage.T)
-            ax.plot(s, T, "--", color="grey", lw=0.7)
-            ax.annotate(f"{stage.p/1e5:.2f} bar", (s[-1], T[-1]), fontsize=7)
+y_coord = T_subs_wet_core
+y_coord[-6] = y_coord[-6] - 100
+y_coord[9] = y_coord[9] - 30
+x_coord = s_subs_wet_core
+x_coord[9] = x_coord[9] - 60 - 350
+for i in range(len(s_subs_wet_core)):
+    ax.annotate(subs_wet.stage_names_core_brief[i], (x_coord[i]+60, y_coord[i]))
+ax.legend()
+ax.set_xlabel("s [J/K] (s=0 reference)")
+ax.set_ylabel("T [K]")
+ax.grid()
+fig.savefig("Ts_subs_wet", dpi=600, bbox_inches='tight', pad_inches=0.1)
 
-    ax.plot(s_core, T_core, "o-", label="Core")
-    #ax.plot(s_bp, T_bp, "s-", label="Bypass")
 
-    ax.set_title(title)
-    ax.set_xlabel(r"$s - s_{amb}$ [J/(kg K)]")
-    ax.set_ylabel("T [K]")
-    ax.set_xlim([0,2000])
-    ax.set_ylim([0,2500])
-    ax.legend()
-    plt.show()
+fig, ax = plt.subplots()
+ax.plot(s_supers_core, T_supers_core, marker='o', label="Supersonic Core")
+ax.plot([s_supers_bp[2],s_supers_core[-6]], [T_supers_bp[2],T_supers_core[-6]], linestyle='--', label="Supersonic Bypass")
+ax.set_xlim([0,2150])
 
-# plot_Ts(subs_dry, "Subsonic dry")
-# plot_Ts(subs_wet, "Subsonic wet")
-# plot_Ts(supers, "Supersonic")
+y_coord = T_supers_core
+y_coord[-6] = y_coord[-6] - 100
+y_coord[9] = y_coord[9] - 60
+x_coord = s_supers_core
+x_coord[9] = x_coord[9] - 60 - 350
+for i in range(len(s_supers_core)):
+    ax.annotate(supers.stage_names_core_brief[i], (x_coord[i]+60, y_coord[i]))
+ax.legend()
+ax.set_xlabel("s [J/K] (s=0 reference)")
+ax.set_ylabel("T [K]")
+ax.grid()
+fig.savefig("Ts_supers", dpi=600, bbox_inches='tight', pad_inches=0.1)
+
+# # fig, ax = plt.subplots()
+# # plt.plot(s_supers_core, T_supers_core, label="Supersonic Core")
+# # plt.plot(s_supers_bp, T_supers_bp, linestyle="--", label="Supersonic Bypass")
+# # plt.show()
+
+
+# def plot_Ts(case, title):
+#     T_core, s_core, p_core, T_bp, s_bp, p_bp, names = case.T_s_points()
+#     stages_core, stages_bp = case.stage_list()
+
+#     fig, ax = plt.subplots()
+
+#     # isobars through set stations
+#     drawn = []
+#     bars = [1, 5, 10, 50]
+#     plot_isobars(ax, bars,200,2200)
+#     for stages, s_vals in ((stages_core, s_core), (stages_bp, s_bp)):
+#         for stage, s_i in zip(stages, s_vals):
+#             T = np.linspace(0.85*stage.T, 1.15*stage.T, 100)
+#             s = s_i + stage.cp*np.log(T/stage.T)
+#             ax.plot(s, T, "--", color="grey", lw=0.7)
+#             ax.annotate(f"{stage.p/1e5:.2f} bar", (s[-1], T[-1]), fontsize=7)
+
+#     ax.plot(s_core, T_core, "o-", label="Core")
+#     #ax.plot(s_bp, T_bp, "s-", label="Bypass")
+
+#     ax.set_title(title)
+#     ax.set_xlabel(r"$s - s_{amb}$ [J/(kg K)]")
+#     ax.set_ylabel("T [K]")
+#     ax.set_xlim([0,2000])
+#     ax.set_ylim([0,2500])
+#     ax.legend()
+#     plt.show()
+    
+
+# # plot_Ts(subs_dry, "Subsonic dry")
+# # plot_Ts(subs_wet, "Subsonic wet")
+# # plot_Ts(supers, "Supersonic")
 
 eff_subs_dry = sankey_choked(subs_dry)
 print("Subsonic dry efficiency: ", eff_subs_dry)
@@ -694,6 +745,28 @@ eff_supers = sankey_choked(supers)
 print("Supersonic efficiency: ", eff_supers)
 
 
-plot_sankey("sub_dry", subs_dry, eff_subs_dry)
-plot_sankey("sub_wet", subs_wet, eff_subs_wet)
-plot_sankey("supers", supers, eff_supers)
+_, subs_dry_sank = plot_sankey("sub_dry", subs_dry, eff_subs_dry)
+_, subs_wet_sank = plot_sankey("sub_wet", subs_wet, eff_subs_wet)
+_, supers_sank = plot_sankey("supers", supers, eff_supers)
+
+#Plot efficiencies at different stages per situation
+fig, ax = plt.subplots(figsize=(10, 6))
+
+names = ["Chemical power", "Heat", "Gas power",
+             "Propulsive\njet power", "Thrust power"]
+ticks = range(len(names))
+
+subs_dry_sank = np.array(subs_dry_sank) * 100
+subs_wet_sank = np.array(subs_wet_sank) * 100
+supers_sank = np.array(supers_sank) * 100
+
+ax.plot(ticks, subs_dry_sank, label="Subsonic Dry")
+ax.plot(ticks, subs_wet_sank, label="Subsonic Wet")
+ax.plot(ticks, supers_sank, label="Supersonic")
+ax.set_xticks(ticks, names)
+ax.grid()
+ax.legend()
+ax.set_ylabel("Efficiency [%]")
+fig.tight_layout()
+fig.savefig("eff_comparison", dpi=600, bbox_inches='tight', pad_inches=0.1)
+plt.show()
