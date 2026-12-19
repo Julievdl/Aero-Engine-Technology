@@ -87,6 +87,15 @@ def sankey_choked(stages):
     else:
         eff['comb_total'] = eff['comb_main']
     
+    #Also calculate as a check
+    eff['comb_main_calc'] = (stages.s_3.mf * stages.atmos.cp_gas * (stages.s_4.T - stages.s_3.T)) / (stages.mf_fuel_main * stages.eng.LHV)
+    
+    if stages.wet:
+        eff['comb_aft_calc'] = (stages.s_6.mf * stages.atmos.cp_gas * (stages.s_63.T - stages.s_6.T)) / (stages.mf_fuel_aft * stages.eng.LHV)
+        eff['comb_total_calc'] = (stages.mf_fuel_main * eff['comb_main_calc'] + stages.mf_fuel_aft * eff['comb_aft_calc']) / (stages.mf_fuel_main + stages.mf_fuel_aft)
+    else:
+        eff['comb_total_calc'] = eff['comb_main_calc']
+    
     #Gas generator work    
     T8_isen = stages.s_7.T * (stages.atmos.p_amb / stages.s_7.p)**((stages.k_mix - 1)/stages.k_mix)
     
@@ -94,7 +103,7 @@ def sankey_choked(stages):
     
     print("W_gg: ", W_gg)
     
-    eff['thdy'] = W_gg / (stages.s_31.mf * stages.s_4.cp * (stages.s_4.T - stages.s_31.T) + stages.s_6.mf * stages.s_63.cp * (stages.s_63.T - stages.s_6.T))
+    eff['thdy'] = W_gg / (stages.s_31.mf * stages.atmos.cp_gas * (stages.s_4.T - stages.s_31.T) + stages.s_6.mf * stages.atmos.cp_gas * (stages.s_63.T - stages.s_6.T))
     
     vj_eff = stages.v_8 + (stages.A_8*(stages.s_8_0.p-stages.atmos.p_amb)) / stages.s_8.mf
     

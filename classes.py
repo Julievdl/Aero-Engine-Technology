@@ -113,6 +113,8 @@ class Stages:
     v_8 = 0
     v_inf = 0
     A_8 = 0
+    F_v = 0 #velocity component thrust
+    F_p = 0 #pressure component thrust
     
     k_mix = 0
     cp_mix = 0
@@ -149,6 +151,7 @@ class Stages:
         T_core = []
         s_core = []
         p_core = []
+        mf_core = []
         
         s_0 = 0
         T_0 = self.atmos.T_amb
@@ -159,6 +162,7 @@ class Stages:
         for stage in stages_core:
             T_core.append(stage.T)
             p_core.append(stage.p)
+            mf_core.append(stage.mf)
             
             s_1 = s_0 + ds(stage.T, T_0, stage.p, p_0, stage.cp, self.atmos.R)
             s_core.append(s_1)
@@ -170,6 +174,7 @@ class Stages:
         T_bp = []
         s_bp = []
         p_bp = []
+        mf_bp = []
         
         s_0 = 0
         T_0 = self.atmos.T_amb
@@ -178,6 +183,7 @@ class Stages:
         for stage in stages_bp:
             T_bp.append(stage.T)
             p_bp.append(stage.p)
+            mf_bp.append(stage.mf)
             
             s_1 = s_0 + ds(stage.T, T_0, stage.p, p_0, stage.cp, self.atmos.R)
             s_bp.append(s_1)
@@ -186,8 +192,8 @@ class Stages:
             p_0 = stage.p
             s_0 = s_1
         
-        return T_core, s_core, p_core, T_bp, s_bp, p_bp, self.stage_names
-    
+        return T_core, s_core, p_core, mf_core, T_bp, s_bp, p_bp, mf_bp, self.stage_names
+
     
     
     
